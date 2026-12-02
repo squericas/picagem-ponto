@@ -53,7 +53,11 @@ function renderImportar(res, { mensagem = null, erro = null, filtroFunc = '' } =
         FROM horarios_previstos h
         JOIN funcionarios f ON h.funcionario_id = f.id
         ORDER BY f.username ASC
-    `, [], (err, funcionarios) => {
+    `, [], (errFunc, funcionarios) => {
+        if (errFunc) {
+            console.error('Erro ao carregar funcionários para filtro:', errFunc);
+        }
+
         let sql = `
             SELECT h.*, f.nome_completo, f.username 
             FROM horarios_previstos h 
@@ -62,13 +66,17 @@ function renderImportar(res, { mensagem = null, erro = null, filtroFunc = '' } =
         const params = [];
 
         if (filtroFunc) {
-            sql += ` WHERE f.username = ?`;
+            sql += ` WHERE LOWER(TRIM(f.username)) = LOWER(TRIM(?))`;
             params.push(filtroFunc);
         }
 
         sql += ` ORDER BY h.data DESC, h.entrada_prevista DESC`;
 
-        db.all(sql, params, (err, horarios) => {
+        db.all(sql, params, (errHor, horarios) => {
+            if (errHor) {
+                console.error('Erro ao carregar horários ativos:', errHor);
+            }
+
             res.render('importar', {
                 mensagem,
                 erro,
