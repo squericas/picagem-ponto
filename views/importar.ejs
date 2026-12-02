@@ -115,7 +115,7 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
     <a href="/admin/logs" class="admin-link">📜 Ver Logs de Auditoria</a>
 
     <div class="card">
-        <h3>3. Horários Ativos</h3>
+        <h3>3. Horários Ativos (<%= horarios ? horarios.length : 0 %>)</h3>
 
         <!-- Filtro por funcionário -->
         <form action="/admin/importar" method="GET" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;">
@@ -147,6 +147,56 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                 </form>
             </div>
         <% } %>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 30px; text-align: center;">
+                            <input type="checkbox" id="select-all" onclick="toggleSelectAll(this)" title="Selecionar Todos">
+                        </th>
+                        <th>Funcionário</th>
+                        <th>Data</th>
+                        <th>Entrada</th>
+                        <th>Saída</th>
+                        <th>Refeição</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% if (horarios && horarios.length > 0) { %>
+                        <% horarios.forEach(h => { %>
+                            <tr>
+                                <td style="text-align: center;">
+                                    <input type="checkbox" name="ids_apagar" value="<%= h.id %>" form="form-apagar-multiplos" class="horario-checkbox">
+                                </td>
+                                <td><%= h.username %></td>
+                                <td><input type="text" id="data-<%= h.id %>" value="<%= h.data %>" size="9" required></td>
+                                <td><input type="text" id="ent-<%= h.id %>" value="<%= h.entrada_prevista %>" size="4" required></td>
+                                <td><input type="text" id="sai-<%= h.id %>" value="<%= h.saida_prevista %>" size="4" required></td>
+                                <td>
+                                    <select id="ref-<%= h.id %>">
+                                        <option value="1" <%= h.refeicao === 1 ? 'selected' : '' %>>Sim</option>
+                                        <option value="0" <%= h.refeicao === 0 ? 'selected' : '' %>>Não</option>
+                                    </select>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <button type="button" class="btn-warning" style="padding: 5px 8px; font-size: 11px;" onclick="salvarHorario('<%= h.id %>')">Salvar</button>
+                                    <form action="/admin/horario/apagar/<%= h.id %>" method="POST" style="display:inline; margin-left: 2px;">
+                                        <button type="submit" class="btn-danger" style="padding: 5px 8px; font-size: 11px;" onclick="return confirm('Apagar este turno?');">X</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    <% } else { %>
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: var(--text-muted, #777);">Sem horários registados.</td>
+                        </tr>
+                    <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
 
     <script>
         function toggleSelectAll(source) {
