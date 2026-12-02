@@ -168,6 +168,11 @@ app.post('/login', (req, res) => {
             if (user.primeiro_acesso === 1 || pin === '0000') {
                 return res.redirect('/alterar-pin');
             }
+
+            if (user.username === 'gestor_app') {
+                return res.redirect('/admin/importar');
+            }
+
             res.redirect('/portal');
         }
     });
