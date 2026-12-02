@@ -160,6 +160,7 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                         <th>Entrada</th>
                         <th>Saída</th>
                         <th>Refeição</th>
+                        <th>Horas Esperadas</th>
                         <th>Ações</th>
                     </tr>
                 </thead>
@@ -180,6 +181,7 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                                         <option value="0" <%= h.refeicao === 0 ? 'selected' : '' %>>Não</option>
                                     </select>
                                 </td>
+                                <td><strong><%= h.horas_esperadas %></strong></td>
                                 <td style="white-space: nowrap;">
                                     <button type="button" class="btn-warning" style="padding: 5px 8px; font-size: 11px;" onclick="salvarHorario('<%= h.id %>')">Salvar</button>
                                     <form action="/admin/horario/apagar/<%= h.id %>" method="POST" style="display:inline; margin-left: 2px;">
@@ -190,7 +192,7 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                         <% }) %>
                     <% } else { %>
                         <tr>
-                            <td colspan="7" style="text-align: center; color: var(--text-muted, #777);">Sem horários registados.</td>
+                            <td colspan="8" style="text-align: center; color: var(--text-muted, #777);">Sem horários registados.</td>
                         </tr>
                     <% } %>
                 </tbody>

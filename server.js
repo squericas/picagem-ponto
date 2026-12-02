@@ -47,6 +47,26 @@ function calcularMinutosEntre(horaIni, horaFim, cruzaMeiaNoite = false) {
 }
 
 // Helper para renderizar 'importar' com a lista de funcionários disponíveis e filtro ativo
+function formatarHorasEsperadas(h) {
+    if (!h.entrada_prevista || !h.saida_prevista) return 'N/A';
+
+    const [hEntPrev, mEntPrev] = h.entrada_prevista.split(':').map(Number);
+    const [hSaiPrev, mSaiPrev] = h.saida_prevista.split(':').map(Number);
+    const turnoPassaMeiaNoite = (hSaiPrev * 60 + mSaiPrev) <= (hEntPrev * 60 + mEntPrev);
+
+    const descontoRefeicao = h.refeicao === 1 ? 30 : 0;
+    const totalMin = Math.max(
+        0,
+        calcularMinutosEntre(h.entrada_prevista, h.saida_prevista, turnoPassaMeiaNoite) -
+        (h.pausa_minutos || 0) -
+        descontoRefeicao
+    );
+
+    const horas = Math.floor(totalMin / 60);
+    const mins = totalMin % 60;
+    return mins > 0 ? `${horas}h ${mins}m` : `${horas}h`;
+}
+
 function renderImportar(res, { mensagem = null, erro = null, filtroFunc = '' } = {}) {
     db.all(`
         SELECT DISTINCT f.username, f.nome_completo
@@ -77,17 +97,21 @@ function renderImportar(res, { mensagem = null, erro = null, filtroFunc = '' } =
                 console.error('Erro ao carregar horários ativos:', errHor);
             }
 
+            const horariosComDuracao = (horarios || []).map(h => ({
+                ...h,
+                horas_esperadas: formatarHorasEsperadas(h)
+            }));
+
             res.render('importar', {
                 mensagem,
                 erro,
-                horarios: horarios || [],
+                horarios: horariosComDuracao,
                 funcionarios: funcionarios || [],
                 filtroFunc
             });
         });
     });
 }
-
 // --- AUTENTICAÇÃO INTELIGENTE (Criação automática se PIN for 0000 com Hash) ---
 app.get('/login', (req, res) => res.render('login', { erro: null }));
 
