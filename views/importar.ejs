@@ -28,7 +28,7 @@
         .table-container { overflow-x: auto; }
         .admin-link { display: inline-block; background: #17a2b8; color: white; padding: 10px 15px; border-radius: 6px; text-decoration: none; font-weight: bold; font-size: 14px; margin-bottom: 15px; }
 
-        .top-bar { display: flex; justify-content: space-between; align-items: center; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
         #theme-toggle {
             background: var(--border-color, #ddd);
             border: none;
@@ -46,18 +46,27 @@
 <body>
     <div class="card">
         <div class="top-bar">
-            <h2>Gestão de Horários</h2>
-            <button id="theme-toggle" onclick="toggleGlobalTheme()" title="Alternar Modo Noturno">🌙</button>
+            <h2 style="margin: 0;">Gestão de Horários</h2>
+            <button type="button" id="theme-toggle" onclick="toggleGlobalTheme()" title="Alternar Modo Noturno">🌙</button>
         </div>
-        <p><a href="/portal">← Voltar ao Portal</a></p>
-        
-        <% if (mensagem) { %><div class="sucesso"><%- mensagem %></div><% } %>
-        <% if (erro) { %><div class="erro"><%= erro %></div><% } %>
+        <p style="margin: 0 0 10px 0;"><a href="/portal">← Voltar ao Portal</a></p>
+
+        <% if (typeof mensagem !== 'undefined' && mensagem) { %>
+            <div class="sucesso"><%- mensagem %></div>
+        <% } %>
+        <% if (typeof erro !== 'undefined' && erro) { %>
+            <div class="erro"><%- erro %></div>
+        <% } %>
     </div>
 
     <div class="card">
-        <h3>Prompt para a LLM</h3>
-        <textarea rows="6" readonly>Atua como um sistema de OCR e extração de dados de alta precisão para escalas de trabalho.
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <h3 style="margin: 0;">Prompt para a LLM</h3>
+            <button type="button" id="btn-copiar-prompt" onclick="copiarPromptLLM()" style="background: #28a745; padding: 6px 12px; font-size: 12px;">
+                Copiar Prompt
+            </button>
+        </div>
+        <textarea id="texto-prompt-llm" rows="6" readonly>Atua como um sistema de OCR e extração de dados de alta precisão para escalas de trabalho.
 
 OBJETIVO CRÍTICO:
 Analisar a imagem da escala de horários em anexo e extrair TODOS os turnos de trabalho sem exceção. Atenta especialmente a TURNOS DUPLOS (repartidos) no mesmo dia.
@@ -105,12 +114,11 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
 
     <a href="/admin/logs" class="admin-link">📜 Ver Logs de Auditoria</a>
 
-<div class="card">
+    <div class="card">
         <h3>3. Horários Ativos</h3>
-        
-        <!-- Formulário para apagar selecionados e botão apagar tudo -->
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-            <% if (horarios && horarios.length > 0) { %>
+
+        <% if (horarios && horarios.length > 0) { %>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 10px; flex-wrap: wrap;">
                 <form id="form-apagar-multiplos" action="/admin/horarios/apagar-selecionados" method="POST" style="margin: 0;">
                     <button type="submit" class="btn-danger" onclick="return confirm('Queres mesmo apagar os horários selecionados?');">Apagar Selecionados</button>
                 </form>
@@ -118,8 +126,8 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                 <form action="/admin/horarios/apagar-todos" method="POST" style="margin: 0;">
                     <button type="submit" class="btn-danger" onclick="return confirm('Queres mesmo apagar TUDO?');">Apagar Todos</button>
                 </form>
-            <% } %>
-        </div>
+            </div>
+        <% } %>
 
         <div class="table-container">
             <table>
@@ -141,27 +149,24 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
                         <% horarios.forEach(h => { %>
                             <tr>
                                 <td style="text-align: center;">
-                                    <!-- A checkbox está associada ao formulário exterior através do atributo form -->
                                     <input type="checkbox" name="ids_apagar" value="<%= h.id %>" form="form-apagar-multiplos" class="horario-checkbox">
                                 </td>
-                                <form action="/admin/horario/editar/<%= h.id %>" method="POST">
-                                    <td><%= h.username %></td>
-                                    <td><input type="text" name="data" value="<%= h.data %>" size="9" required></td>
-                                    <td><input type="text" name="entrada_prevista" value="<%= h.entrada_prevista %>" size="4" required></td>
-                                    <td><input type="text" name="saida_prevista" value="<%= h.saida_prevista %>" size="4" required></td>
-                                    <td>
-                                        <select name="refeicao">
-                                            <option value="1" <%= h.refeicao === 1 ? 'selected' : '' %>>Sim</option>
-                                            <option value="0" <%= h.refeicao === 0 ? 'selected' : '' %>>Não</option>
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <button type="submit" class="btn-warning" style="padding: 5px 8px; font-size: 11px;">Salvar</button>
-                                </form>
-                                        <form action="/admin/horario/apagar/<%= h.id %>" method="POST" style="display:inline; margin-left: 2px;">
-                                            <button type="submit" class="btn-danger" style="padding: 5px 8px; font-size: 11px;" onclick="return confirm('Apagar este turno?');">X</button>
-                                        </form>
-                                    </td>
+                                <td><%= h.username %></td>
+                                <td><input type="text" id="data-<%= h.id %>" value="<%= h.data %>" size="9" required></td>
+                                <td><input type="text" id="ent-<%= h.id %>" value="<%= h.entrada_prevista %>" size="4" required></td>
+                                <td><input type="text" id="sai-<%= h.id %>" value="<%= h.saida_prevista %>" size="4" required></td>
+                                <td>
+                                    <select id="ref-<%= h.id %>">
+                                        <option value="1" <%= h.refeicao === 1 ? 'selected' : '' %>>Sim</option>
+                                        <option value="0" <%= h.refeicao === 0 ? 'selected' : '' %>>Não</option>
+                                    </select>
+                                </td>
+                                <td style="white-space: nowrap;">
+                                    <button type="button" class="btn-warning" style="padding: 5px 8px; font-size: 11px;" onclick="salvarHorario('<%= h.id %>')">Salvar</button>
+                                    <form action="/admin/horario/apagar/<%= h.id %>" method="POST" style="display:inline; margin-left: 2px;">
+                                        <button type="submit" class="btn-danger" style="padding: 5px 8px; font-size: 11px;" onclick="return confirm('Apagar este turno?');">X</button>
+                                    </form>
+                                </td>
                             </tr>
                         <% }) %>
                     <% } else { %>
@@ -175,14 +180,35 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
     </div>
 
     <script>
-        // Função para selecionar/desselecionar todas as checkboxes de uma vez
         function toggleSelectAll(source) {
             const checkboxes = document.querySelectorAll('.horario-checkbox');
             checkboxes.forEach(cb => cb.checked = source.checked);
         }
-    </script>
 
-    <script>
+        function salvarHorario(id) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = `/admin/horario/editar/${id}`;
+
+            const campos = {
+                data: document.getElementById(`data-${id}`).value,
+                entrada_prevista: document.getElementById(`ent-${id}`).value,
+                saida_prevista: document.getElementById(`sai-${id}`).value,
+                refeicao: document.getElementById(`ref-${id}`).value
+            };
+
+            for (const [name, value] of Object.entries(campos)) {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = name;
+                input.value = value;
+                form.appendChild(input);
+            }
+
+            document.body.appendChild(form);
+            form.submit();
+        }
+
         window.addEventListener('DOMContentLoaded', () => {
             const btn = document.getElementById('theme-toggle');
             if (btn) {
@@ -194,7 +220,7 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
         function toggleGlobalTheme() {
             const currentTheme = document.documentElement.getAttribute('data-theme');
             const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-            
+
             document.documentElement.setAttribute('data-theme', newTheme);
             localStorage.setItem('theme', newTheme);
 
@@ -202,6 +228,32 @@ Gera estritamente o array JSON abaixo, sem texto antes ou depois:
             if (btn) {
                 btn.textContent = newTheme === 'dark' ? '☀️' : '🌙';
             }
+        }
+
+        function copiarPromptLLM() {
+            const textarea = document.getElementById('texto-prompt-llm');
+            const btn = document.getElementById('btn-copiar-prompt');
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(textarea.value).then(() => mostrarFeedbackCopia(btn));
+            } else {
+                textarea.select();
+                textarea.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+                window.getSelection().removeAllRanges();
+                mostrarFeedbackCopia(btn);
+            }
+        }
+
+        function mostrarFeedbackCopia(btn) {
+            const textoOriginal = btn.innerHTML;
+            btn.innerHTML = '✅ Copiado!';
+            btn.style.background = '#218838';
+
+            setTimeout(() => {
+                btn.innerHTML = textoOriginal;
+                btn.style.background = '#28a745';
+            }, 2000);
         }
     </script>
 </body>
