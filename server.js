@@ -46,6 +46,40 @@ function calcularMinutosEntre(horaIni, horaFim, cruzaMeiaNoite = false) {
     return min2 - min1;
 }
 
+// Helper para renderizar 'importar' com a lista de funcionários disponíveis e filtro ativo
+function renderImportar(res, { mensagem = null, erro = null, filtroFunc = '' } = {}) {
+    db.all(`
+        SELECT DISTINCT f.username, f.nome_completo
+        FROM horarios_previstos h
+        JOIN funcionarios f ON h.funcionario_id = f.id
+        ORDER BY f.username ASC
+    `, [], (err, funcionarios) => {
+        let sql = `
+            SELECT h.*, f.nome_completo, f.username 
+            FROM horarios_previstos h 
+            JOIN funcionarios f ON h.funcionario_id = f.id
+        `;
+        const params = [];
+
+        if (filtroFunc) {
+            sql += ` WHERE f.username = ?`;
+            params.push(filtroFunc);
+        }
+
+        sql += ` ORDER BY h.data DESC, h.entrada_prevista DESC`;
+
+        db.all(sql, params, (err, horarios) => {
+            res.render('importar', {
+                mensagem,
+                erro,
+                horarios: horarios || [],
+                funcionarios: funcionarios || [],
+                filtroFunc
+            });
+        });
+    });
+}
+
 // --- AUTENTICAÇÃO INTELIGENTE (Criação automática se PIN for 0000 com Hash) ---
 app.get('/login', (req, res) => res.render('login', { erro: null }));
 
@@ -131,6 +165,7 @@ app.post('/alterar-pin', async (req, res) => {
         res.render('alterar_pin', { erro: 'Erro ao encriptar o novo PIN.' });
     }
 });
+
 // --- ALTERAR PASSWORD / PIN A PARTIR DO PORTAL ---
 app.post('/portal/alterar-password', autenticar, async (req, res) => {
     const userId = req.session.user.id;
@@ -172,16 +207,11 @@ app.post('/portal/alterar-password', autenticar, async (req, res) => {
         });
     });
 });
+
 // --- ÁREA DE GESTÃO / IMPORTAÇÃO (Exclusivo gestor_app) ---
 app.get('/admin/importar', apenasAdmin, (req, res) => {
-    db.all(`
-        SELECT h.*, f.nome_completo, f.username 
-        FROM horarios_previstos h 
-        JOIN funcionarios f ON h.funcionario_id = f.id 
-        ORDER BY h.data DESC, h.entrada_prevista DESC
-    `, [], (err, horarios) => {
-        res.render('importar', { mensagem: null, erro: null, horarios: horarios || [] });
-    });
+    const filtroFunc = req.query.funcionario ? req.query.funcionario.trim() : '';
+    renderImportar(res, { filtroFunc });
 });
 
 app.post('/admin/importar', apenasAdmin, async (req, res) => {
@@ -248,24 +278,10 @@ app.post('/admin/importar', apenasAdmin, async (req, res) => {
             resumoMsg += `• <strong>@${username}</strong> — 🟢 ${stats.importados} importados | 🟡 ${stats.ignorados} ignorados (duplicados)<br>`;
         }
 
-        db.all(`
-            SELECT h.*, f.nome_completo, f.username 
-            FROM horarios_previstos h 
-            JOIN funcionarios f ON h.funcionario_id = f.id 
-            ORDER BY h.data DESC, h.entrada_prevista DESC
-        `, [], (err, horarios) => {
-            res.render('importar', { mensagem: resumoMsg, erro: null, horarios: horarios || [] });
-        });
+        renderImportar(res, { mensagem: resumoMsg });
 
     } catch (e) {
-        db.all(`
-            SELECT h.*, f.nome_completo, f.username 
-            FROM horarios_previstos h 
-            JOIN funcionarios f ON h.funcionario_id = f.id 
-            ORDER BY h.data DESC, h.entrada_prevista DESC
-        `, [], (err, horarios) => {
-            res.render('importar', { mensagem: null, erro: 'JSON inválido. Verifica a estrutura gerada pela LLM.', horarios: horarios || [] });
-        });
+        renderImportar(res, { erro: 'JSON inválido. Verifica a estrutura gerada pela LLM.' });
     }
 });
 
@@ -289,6 +305,7 @@ app.post('/admin/horario/editar/:id', apenasAdmin, (req, res) => {
         () => res.redirect('/admin/importar')
     );
 });
+
 // --- APAGAR MÚLTIPLOS HORÁRIOS SELECIONADOS ---
 app.post('/admin/horarios/apagar-selecionados', apenasAdmin, (req, res) => {
     let { ids_apagar } = req.body;
@@ -310,6 +327,7 @@ app.post('/admin/horarios/apagar-selecionados', apenasAdmin, (req, res) => {
         res.redirect('/admin/importar');
     });
 });
+
 app.get('/admin/logs', apenasAdmin, (req, res) => {
     db.all(`
         SELECT l.*, f.nome_completo, f.username 
