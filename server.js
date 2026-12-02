@@ -54,6 +54,7 @@ function formatarHorasEsperadas(h) {
     const [hSaiPrev, mSaiPrev] = h.saida_prevista.split(':').map(Number);
     const turnoPassaMeiaNoite = (hSaiPrev * 60 + mSaiPrev) <= (hEntPrev * 60 + mEntPrev);
 
+    // 30 minutos quando refeicao === 1; altera aqui se o desconto for diferente
     const descontoRefeicao = h.refeicao === 1 ? 30 : 0;
     const totalMin = Math.max(
         0,
